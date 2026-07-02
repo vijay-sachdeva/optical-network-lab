@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Follow the Light λ — an interactive field guide to optical network engineering</title>
+  <meta name="description" content="Learn how the internet's long-haul light gets lit: play through the 14-stage optical pipeline, walk real decision trees, read live telemetry, and troubleshoot faults. Free and open source." />
+  <meta property="og:title" content="Follow the Light λ — optical network engineering, playable" />
+  <meta property="og:description" content="Light a 400G wavelength from Ashburn to Columbus and keep it alive. 14 stages, 6 decision trees, telemetry games, and a 2 a.m. pager." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='.5' stop-color='%2306b6d4'/%3E%3Cstop offset='1' stop-color='%23ef4444'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='20' fill='%23070b14'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle' fill='url(%23g)' font-family='Georgia'%3E%CE%BB%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600;700&family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="logo" href="#/journey"><span class="lambda">λ</span> Follow the Light <small>OPTICAL NETWORK ENGINEERING, PLAYABLE</small></a>
+      <nav class="tabs" aria-label="Sections">
+        <a href="#/journey" data-view="journey">🚀 Journey</a>
+        <a href="#/parts" data-view="parts">🧰 Parts Bin</a>
+        <a href="#/trees" data-view="trees">🌳 Decision Lab</a>
+        <a href="#/call" data-view="call">📟 Make the Call</a>
+        <a href="#/warroom" data-view="warroom">🚨 War Room</a>
+        <a href="#/study" data-view="study">🎓 Study Hall</a>
+      </nav>
+      <span class="xp-pill" id="xp" title="Margin is the currency of optical engineering. Earn dB by passing gates."></span>
+    </div>
+  </header>
+
+  <main class="wrap" id="app">
+    <div class="card"><h2>Warming up the lasers… <span class="pulse-dot">●</span></h2></div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>Follow the Light · open-source training lab · <a href="#/about">about & caveats</a></span>
+      <span><a href="https://github.com/vijay-sachdeva/optical-network-lab" target="_blank" rel="noopener">GitHub ↗</a></span>
+    </div>
+  </footer>
+
+  <script src="js/data/stages.js"></script>
+  <script src="js/data/components.js"></script>
+  <script src="js/data/trees.js"></script>
+  <script src="js/data/metrics.js"></script>
+  <script src="js/data/scenarios.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
