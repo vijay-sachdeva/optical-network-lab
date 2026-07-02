@@ -35,6 +35,7 @@
     "": renderJourney, journey: renderJourney, stage: renderStage,
     parts: renderParts, trees: renderTrees, call: renderCall,
     warroom: renderWarroom, study: renderStudy, about: renderAbout,
+    ecosystem: renderEcosystem,
   };
 
   function nav() {
@@ -160,6 +161,7 @@
       quickCard("🌳", "Decision Lab", "Walk the six real decision trees engineers use, from optic choice to go/no-go.", "#/trees") +
       quickCard("📟", "Make the Call", "Telemetry flashes up. Healthy, degrading, or failed? Trust the ladder.", "#/call") +
       quickCard("🚨", "War Room", "The pager goes off. Six faults, one D5 ladder. Find root cause.", "#/warroom") +
+      quickCard("🏗️", "Ecosystem", "Strands, pairs, Tbps-per-fiber — and every company between the forecast and the photons.", "#/ecosystem") +
       quickCard("🎓", "Study Hall", "The 11 numbers that matter: reference table, flashcards, and a 16-question quiz.", "#/study") +
       quickCard("💡", "About & sources", "What this is, what it is not, and the caveat that keeps you honest.", "#/about") +
       "</div>" + caveatHtml();
@@ -617,6 +619,74 @@
         '<div class="btn-row"><button class="btn primary" id="q-next">' + (g.i + 1 < Q.length ? "Next →" : "Finish →") + "</button></div>";
       $("#q-next", body).addEventListener("click", () => { g.i++; drawQuiz(body); });
     }));
+  }
+
+  /* ════════════════════ ECOSYSTEM ════════════════════════════ */
+  const calcState = { strands: 432, gen: 1, cl: false };
+
+  function renderEcosystem(main) {
+    if (!O.glass || !O.players) return dataMissing(main);
+    const g = O.glass;
+    main.innerHTML =
+      '<div class="card glow"><div class="kicker">The glass & the players</div>' +
+      "<h1>Where your fiber pair actually lives 🏗️</h1>" +
+      '<p class="muted">' + esc(g.intro) + "</p></div>" +
+
+      '<div class="grid cols-2">' +
+      g.layers.map(l =>
+        '<div class="card"><div class="p-emoji">' + esc(l.emoji) + "</div><h3>" + esc(l.name) + "</h3>" +
+        "<p>" + esc(l.what) + "</p>" +
+        '<div class="ref-box">' + esc(l.numbers) + "</div></div>"
+      ).join("") + "</div>" +
+
+      '<div class="card challenge"><div class="kicker">🧮 ' + esc(g.math.title) + "</div><ul class='field-list'>" +
+      g.math.lines.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>" +
+      '<hr class="spectrum"/>' +
+      '<h3>Capacity calculator — light up a cable</h3>' +
+      '<div class="btn-row" style="align-items:center">' +
+      '<label class="small muted">Cable size <select id="calc-strands" class="btn" style="padding:6px 10px">' +
+      g.strandOptions.map(n => '<option value="' + n + '"' + (n === calcState.strands ? " selected" : "") + ">" + n + " strands</option>").join("") +
+      "</select></label>" +
+      '<label class="small muted">Generation <select id="calc-gen" class="btn" style="padding:6px 10px">' +
+      g.generations.map((x, i) => '<option value="' + i + '"' + (i === calcState.gen ? " selected" : "") + ">" + esc(x.label) + "</option>").join("") +
+      "</select></label>" +
+      '<label class="small muted"><input type="checkbox" id="calc-cl"' + (calcState.cl ? " checked" : "") + "/> add L-band (×2)</label>" +
+      "</div><div id='calc-out'></div></div>" +
+
+      '<div class="card"><div class="kicker">🗺️ The value chain</div>' +
+      "<h3>Who builds, sells, and lights the path</h3>" +
+      '<p class="small muted">Ten kinds of company touch Operation Lightpath between the capacity forecast and the 02:00 page — in roughly this order.</p></div>' +
+      '<div class="grid cols-2">' +
+      O.players.map(p =>
+        '<div class="card"><div class="stage-head"><div class="p-emoji">' + esc(p.emoji) + '</div><div style="flex:1">' +
+        "<h3 style='margin-bottom:2px'>" + esc(p.name) + "</h3>" +
+        '<div class="small" style="color:var(--info)">' + esc(p.who) + "</div></div></div>" +
+        "<p><b>" + esc(p.role) + "</b></p>" +
+        '<p class="small muted">' + esc(p.sells) + "</p>" +
+        '<div class="story-box" style="margin:10px 0 8px"><div class="kicker">Insider read</div><span class="small">' + esc(p.insight) + "</span></div>" +
+        "<div>" + (p.stages || []).map(n => '<a class="chip clickable" style="text-decoration:none" href="#/stage/' + n + '">' + n + ". " + esc((O.stages && O.stages[n - 1] || {}).short || n) + "</a>").join("") + "</div></div>"
+      ).join("") + "</div>" +
+
+      '<div class="card small muted">💡 <b style="color:var(--text)">The asymmetry that explains everything:</b> ' + esc(g.insight) + "</div>" +
+      caveatHtml();
+
+    const recalc = () => {
+      const gen = g.generations[calcState.gen];
+      const pairs = calcState.strands / 2;
+      const perPair = gen.channels * gen.gbps / 1000 * (calcState.cl ? 2 : 1);
+      const total = perPair * pairs;
+      $("#calc-out", main).innerHTML =
+        '<div class="grid cols-3" style="margin-top:14px">' +
+        '<div class="telemetry center"><div class="kicker">fiber pairs</div><div class="stat-big spectrum-text">' + pairs.toLocaleString() + "</div><div class='small muted'>" + calcState.strands + " strands ÷ 2</div></div>" +
+        '<div class="telemetry center"><div class="kicker">per pair</div><div class="stat-big spectrum-text">' + perPair.toFixed(1) + " T</div><div class='small muted'>" + gen.channels + " ch × " + gen.gbps + "G" + (calcState.cl ? " × 2 bands" : "") + "</div></div>" +
+        '<div class="telemetry center"><div class="kicker">whole cable, fully lit</div><div class="stat-big spectrum-text">' + (total >= 1000 ? (total / 1000).toFixed(1) + " P" : Math.round(total).toLocaleString() + " T") + "bps</div><div class='small muted'>" + esc(gen.note) + "</div></div>" +
+        "</div>" +
+        '<p class="small muted" style="margin-bottom:0">Illustrative ceiling — real cables run mostly dark for years. That’s not waste; that’s the option value the trench bought.</p>';
+    };
+    recalc();
+    $("#calc-strands", main).addEventListener("change", e => { calcState.strands = +e.target.value; recalc(); });
+    $("#calc-gen", main).addEventListener("change", e => { calcState.gen = +e.target.value; recalc(); });
+    $("#calc-cl", main).addEventListener("change", e => { calcState.cl = e.target.checked; recalc(); });
   }
 
   /* ════════════════════ ABOUT ════════════════════════════════ */

@@ -4,7 +4,7 @@ const path = require("path");
 const vm = require("vm");
 
 const root = path.join(__dirname, "..");
-const files = ["stages.js", "components.js", "trees.js", "metrics.js", "scenarios.js"];
+const files = ["stages.js", "components.js", "trees.js", "metrics.js", "scenarios.js", "ecosystem.js"];
 const sandbox = { window: {} };
 vm.createContext(sandbox);
 
@@ -184,6 +184,34 @@ function oneCorrect(f, choices, label, key = "correct") {
       oneCorrect(f, r.action.choices, `${L}.action`);
       r.action.choices.forEach((c, k) => reqKeys(f, c, ["text","feedback"], `${L}.action.choices[${k}]`));
     }
+  });
+}
+
+// ---- ecosystem.js ----
+{
+  const f = "ecosystem.js";
+  const g = O.glass;
+  if (!g) err(f, "OPTICAL.glass missing");
+  else {
+    reqKeys(f, g, ["intro","layers","math","generations","strandOptions","insight"], "glass");
+    (g.layers || []).forEach((l, i) => reqKeys(f, l, ["id","name","emoji","what","numbers"], `glass.layers[${i}]`));
+    if (!Array.isArray(g.layers) || g.layers.length < 3) err(f, "glass.layers needs >=3 entries");
+    if (g.math) reqKeys(f, g.math, ["title","lines"], "glass.math");
+    (g.generations || []).forEach((x, i) => {
+      reqKeys(f, x, ["label","channels","gbps","note"], `glass.generations[${i}]`);
+      if (typeof x.channels !== "number" || typeof x.gbps !== "number") err(f, `glass.generations[${i}]: channels/gbps must be numbers`);
+    });
+    if (!Array.isArray(g.strandOptions) || !g.strandOptions.every(n => typeof n === "number" && n % 2 === 0)) err(f, "glass.strandOptions must be even numbers");
+  }
+  const ps = O.players;
+  if (!Array.isArray(ps) || ps.length < 8) err(f, `OPTICAL.players needs >=8 entries, got ${ps ? ps.length : "none"}`);
+  const seen = new Set();
+  (ps || []).forEach((p, i) => {
+    const L = `player[${i}] (${p && p.id})`;
+    reqKeys(f, p, ["id","name","emoji","who","role","sells","stages","insight"], L);
+    if (seen.has(p.id)) err(f, `${L}: duplicate id`);
+    seen.add(p.id);
+    (p.stages || []).forEach(n => { if (typeof n !== "number" || n < 1 || n > 14) err(f, `${L}: bad stage ref ${n}`); });
   });
 }
 

@@ -15,6 +15,7 @@ You play the engineer running **Operation Lightpath**: light a 400 Gb/s coherent
 | 🌳 **Decision Lab** | Six walkable decision trees: optic/modulation choice, amplification, the link-health ladder, go/no-go cutover, troubleshooting, and protection strategy. |
 | 📟 **Make the Call** | A telemetry-reading game: ten live panels — healthy, degrading, or failed? Then pick the next move. |
 | 🚨 **War Room** | Fault-isolation scenarios: dirty connector, amplifier tilt, config mismatch, backhoe vs fiber, eroding margin, nonlinearity. Walk the ladder, find root cause. |
+| 🏗️ **Ecosystem** | Cable anatomy (strand → pair → cable → trench), an interactive Tbps capacity calculator, and the industry value chain — hyperscalers, carriers (Lumen, Zayo), construction firms, glassmakers (Corning), line-system vendors (Ciena, Nokia), optics makers, router vendors (Arista, Juniper), test & measurement, standards bodies, and subsea specialists. |
 | 🎓 **Study Hall** | The 11 metrics that matter (OSNR, pre-/post-FEC BER, Q-factor…) as a reference table, flashcards, and a quiz. |
 
 ## ⚠️ The one big caveat

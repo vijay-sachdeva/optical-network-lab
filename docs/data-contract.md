@@ -141,6 +141,21 @@ Scenario: `{ id, title, emoji, difficulty: 1|2|3, briefing, fault, telemetry, st
 
 callRound: `{ id, context, telemetry, verdict: "healthy"|"degrading"|"failed", verdictExplain, action: { choices: [ { text, correct, feedback } ] } }` — 10 rounds spanning clearly-healthy → subtly-degrading → failed. `context` is one flavorful line ("Tuesday, 14:00. Routine sweep of Operation Lightpath.").
 
+## File 6 — `js/data/ecosystem.js` (cable anatomy + value chain)
+
+```js
+OPTICAL.glass = {
+  intro, insight,
+  layers: [ { id, name, emoji, what, numbers } ],        // strand → pair → cable → conduit
+  math: { title, lines: string[] },                       // the Tbps arithmetic
+  generations: [ { label, channels, gbps, note } ],       // calculator inputs (numbers)
+  strandOptions: number[]                                  // even strand counts for the calculator
+};
+OPTICAL.players = [ { id, name, emoji, who, role, sells, stages: number[], insight } ];  // >= 8, ordered along the value chain
+```
+
+Anchors: 1 pair = 2 strands (one Tx each direction); C-band ≈ 4.8 THz → ~64 × 75 GHz channels → ~25.6 Tbps/pair at 400G; C+L ≈ ×2; terrestrial cables 144–3,456+ strands; subsea ~12–24 pairs (e.g. Dunant ~250 Tbps on 12 pairs). Trench cost ≫ glass cost.
+
 ---
 
 ## Validation
