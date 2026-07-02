@@ -21,7 +21,8 @@
     try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; }
     catch (e) { return {}; }
   }
-  const P = Object.assign({ xp: 0, stages: {}, scen: {}, bestCall: null, bestQuiz: null }, loadProgress());
+  const P = Object.assign({ xp: 0, stages: {}, scen: {}, bestCall: null, bestQuiz: null, assess: { name: "", pre: null, exam: null } }, loadProgress());
+  if (!P.assess) P.assess = { name: "", pre: null, exam: null };
   function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(P)); } catch (e) { /* private mode */ } }
   function addXp(n) { P.xp = Math.round((P.xp + n) * 10) / 10; save(); renderXp(); }
   function renderXp() {
@@ -35,8 +36,12 @@
     "": renderJourney, journey: renderJourney, stage: renderStage,
     parts: renderParts, trees: renderTrees, call: renderCall,
     warroom: renderWarroom, study: renderStudy, about: renderAbout,
-    ecosystem: renderEcosystem,
+    ecosystem: renderEcosystem, certify: renderCertify,
   };
+
+  function lms(verb, obj, name, result) {
+    if (window.FTL_LMS) window.FTL_LMS.emit(verb, obj, name, result);
+  }
 
   function nav() {
     const hash = location.hash.replace(/^#\/?/, "");
@@ -47,6 +52,7 @@
       const active = v === (view || "journey") || (v === "journey" && view === "stage") ||
         (v === "trees" && view === "trees") || (v === "warroom" && view === "warroom");
       a.classList.toggle("active", active);
+      if (active) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
     const main = $("#app");
     main.innerHTML = "";
@@ -245,6 +251,7 @@
           P.stages[s.id] = first ? "first" : "done";
           addXp(first ? 3 : 1);
           save();
+          lms("completed", "stage/" + s.id, s.name, { success: true });
         }
         $("#challenge-result", main).innerHTML =
           '<span class="stamp">Gate passed' + (first ? " · +3 dB margin" : " · +1 dB") + "</span>" +
@@ -388,6 +395,7 @@
     if (g.i >= g.order.length) {
       const best = P.bestCall == null || g.score > P.bestCall;
       if (best) { P.bestCall = g.score; save(); }
+      lms("completed", "call", "Make the Call", { score: { raw: g.score, max: 20 } });
       const grade = g.score >= 17 ? ["🏆", "Wavelength whisperer. Ops would page you first."] :
         g.score >= 12 ? ["🌟", "Solid instincts — the ladder is becoming reflex."] :
         g.score >= 7 ? ["📚", "Getting there. Re-walk D3 and watch the pre-FEC trend."] :
@@ -484,6 +492,7 @@
       const prevBest = P.scen[s.id] || 0;
       if (pct > prevBest) { P.scen[s.id] = pct; save(); }
       if (pct >= 75 && prevBest < 75) addXp(2);
+      lms("completed", "warroom/" + s.id, s.title, { score: { scaled: pct / 100, raw: g.score, max: maxScore } });
       main.innerHTML =
         '<div class="card glow"><div class="kicker"><a href="#/warroom" style="color:var(--faint);text-decoration:none">← war room</a></div>' +
         '<h1>Root cause found ' + esc(s.emoji) + "</h1>" +
@@ -566,7 +575,7 @@
     if (!study.deck) study.deck = O.metrics.map(m => m.flash);
     const card = study.deck[study.flashIdx % study.deck.length];
     body.innerHTML =
-      '<div class="card"><div class="flash-stage"><div class="flash-card' + (study.flipped ? " flipped" : "") + '" id="fcard">' +
+      '<div class="card"><div class="flash-stage"><div class="flash-card' + (study.flipped ? " flipped" : "") + '" id="fcard" role="button" tabindex="0" aria-label="Flashcard — press Enter to flip">' +
       '<div class="flash-face front"><div class="kicker">Question ' + (study.flashIdx % study.deck.length + 1) + "/" + study.deck.length + " · tap to flip</div><h3>" + esc(card.front) + "</h3></div>" +
       '<div class="flash-face back"><div class="kicker">Answer</div><p>' + esc(card.back) + "</p></div>" +
       "</div></div>" +
@@ -576,6 +585,9 @@
       '<button class="btn ghost" id="f-shuf">Shuffle 🔀</button>' +
       '<button class="btn primary" id="f-next">Next →</button></div></div>';
     $("#fcard", body).addEventListener("click", () => { study.flipped = !study.flipped; $("#fcard", body).classList.toggle("flipped"); });
+    $("#fcard", body).addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); study.flipped = !study.flipped; $("#fcard", body).classList.toggle("flipped"); }
+    });
     $("#f-flip", body).addEventListener("click", () => { study.flipped = !study.flipped; $("#fcard", body).classList.toggle("flipped"); });
     $("#f-next", body).addEventListener("click", () => { study.flashIdx++; study.flipped = false; drawFlash(body); });
     $("#f-prev", body).addEventListener("click", () => { study.flashIdx = (study.flashIdx - 1 + study.deck.length) % study.deck.length; study.flipped = false; drawFlash(body); });
@@ -591,6 +603,7 @@
     const g = study.quiz;
     if (g.i >= Q.length) {
       if (P.bestQuiz == null || g.score > P.bestQuiz) { P.bestQuiz = g.score; save(); }
+      lms("completed", "study/quiz", "Study Hall quiz", { score: { raw: g.score, max: Q.length } });
       body.innerHTML = '<div class="card glow center" style="padding:40px">' +
         "<h1>" + g.score + " / " + Q.length + "</h1>" +
         '<p class="muted">' + (g.score >= Q.length * 0.85 ? "Certified photon wrangler. 🏆" : g.score >= Q.length * 0.6 ? "Strong — the reference table is sinking in. 🌟" : "Keep at it — flashcards are two clicks away. 🎴") + "</p>" +
@@ -619,6 +632,239 @@
         '<div class="btn-row"><button class="btn primary" id="q-next">' + (g.i + 1 < Q.length ? "Next →" : "Finish →") + "</button></div>";
       $("#q-next", body).addEventListener("click", () => { g.i++; drawQuiz(body); });
     }));
+  }
+
+  /* ════════════════════ CERTIFY (assessment) ═════════════════ */
+  let assessRun = null; // { mode: "pre"|"exam", qs, i, answers[] }
+
+  function shuffled(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  function sampleQuestions(perSkill) {
+    const A = O.assessment;
+    let qs = [];
+    Object.keys(A.skills).forEach(sk => {
+      const bank = shuffled(A.pool.filter(q => q.skill === sk)).slice(0, perSkill);
+      qs = qs.concat(bank);
+    });
+    return shuffled(qs).map(q => {
+      const choices = shuffled(q.choices.map((text, i) => ({ text, correct: i === q.answer })));
+      return { q: q.q, skill: q.skill, explain: q.explain, choices };
+    });
+  }
+
+  function scoreRun(run) {
+    const bySkill = {};
+    Object.keys(O.assessment.skills).forEach(sk => { bySkill[sk] = { ok: 0, n: 0 }; });
+    run.qs.forEach((q, i) => {
+      bySkill[q.skill].n++;
+      if (run.answers[i] && run.answers[i].correct) bySkill[q.skill].ok++;
+    });
+    const ok = run.answers.filter(a => a && a.correct).length;
+    return { pct: Math.round(ok / run.qs.length * 100), ok, n: run.qs.length, bySkill, date: new Date().toISOString().slice(0, 10) };
+  }
+
+  function skillBars(bySkill, flagPct) {
+    const A = O.assessment;
+    return Object.keys(A.skills).map(sk => {
+      const s = bySkill[sk] || { ok: 0, n: 0 };
+      const pct = s.n ? Math.round(s.ok / s.n * 100) : 0;
+      const low = pct < (flagPct || 60);
+      return '<div class="skill-row">' +
+        '<span class="skill-name">' + esc(A.skills[sk].emoji) + " " + esc(A.skills[sk].name) + "</span>" +
+        '<div class="skill-bar"><i style="width:' + pct + '%;background:' + (low ? "var(--bad)" : pct >= 80 ? "var(--ok)" : "var(--warn)") + '"></i></div>' +
+        '<span class="skill-pct">' + s.ok + "/" + s.n + "</span>" +
+        (low ? '<a class="tree-link" href="' + esc(A.skills[sk].review) + '">review ↗</a>' : "") +
+        "</div>";
+    }).join("");
+  }
+
+  function renderCertify(main) {
+    if (!O.assessment) return dataMissing(main);
+    const A = O.assessment, cfg = A.config;
+
+    if (assessRun) return drawAssessQuestion(main);
+
+    const pre = P.assess.pre, exam = P.assess.exam;
+    main.innerHTML =
+      '<div class="card glow"><div class="kicker">Certification track</div>' +
+      "<h1>Prove it 🎖️</h1>" +
+      '<p class="muted">The full assessment path for <b>' + esc(cfg.courseName) + "</b> v" + esc(cfg.version) + ": a 10-question pre-test to set your baseline, the course itself, then a randomized " + (cfg.examCount * 5) + "-question final exam across five skills. Pass at " + cfg.passPct + "% and the certificate is yours. <a href='https://github.com/vijay-sachdeva/optical-network-lab/blob/main/docs/curriculum.md' target='_blank' rel='noopener'>Full curriculum spec ↗</a></p></div>" +
+
+      '<div class="grid cols-2">' +
+      '<div class="card"><div class="kicker">Step 1 · Baseline</div><h3>📋 Pre-test</h3>' +
+      '<p class="small muted">10 randomized questions, 2 per skill. No pass bar — this is the "before" picture that makes your score lift measurable.</p>' +
+      (pre
+        ? '<div class="result-banner mid">Baseline: <b>' + pre.pct + "%</b> on " + esc(pre.date) + "</div>" + skillBars(pre.bySkill, 0) +
+          '<div class="btn-row"><button class="btn ghost" id="pre-retake">Retake baseline</button></div>'
+        : '<div class="btn-row"><button class="btn primary" id="pre-start">Take the pre-test →</button></div>') +
+      "</div>" +
+
+      '<div class="card"><div class="kicker">Step 3 · Prove it</div><h3>🎓 Final exam</h3>' +
+      '<p class="small muted">' + (cfg.examCount * 5) + " randomized questions, " + cfg.examCount + ' per skill, no feedback until the end. Pass ≥ ' + cfg.passPct + "%; any skill under " + cfg.skillFlagPct + "% gets flagged for review.</p>" +
+      (!pre
+        ? '<p class="small" style="color:var(--warn)">Take the pre-test first — the exam unlocks after your baseline is recorded.</p>'
+        : (exam
+          ? '<div class="result-banner ' + (exam.passed ? "good" : "badd") + '">' + (exam.passed ? "✓ PASSED" : "Best attempt") + ": <b>" + exam.pct + "%</b> on " + esc(exam.date) +
+            (exam.lift != null ? ' · lift vs baseline: <b>' + (exam.lift >= 0 ? "+" : "") + exam.lift + " pts</b>" : "") + "</div>" + skillBars(exam.bySkill, cfg.skillFlagPct) +
+            '<div class="btn-row"><button class="btn ' + (exam.passed ? "ghost" : "primary") + '" id="exam-start">' + (exam.passed ? "Retake exam" : "Retake exam →") + "</button></div>"
+          : '<div class="btn-row"><button class="btn primary" id="exam-start">Start the exam →</button></div>')) +
+      "</div></div>" +
+
+      (exam && exam.passed ?
+        '<div class="card challenge"><div class="kicker">🏆 Certificate</div>' +
+        '<div class="btn-row" style="align-items:center"><label class="small muted">Name on certificate&nbsp;' +
+        '<input id="cert-name" class="cert-input" maxlength="60" placeholder="Your name (stays on this device)" value="' + esc(P.assess.name || "") + '"/></label>' +
+        '<button class="btn primary" id="cert-show">View certificate</button></div>' +
+        '<p class="small muted">Client-side self-assessment record — your name never leaves this browser. Not a proctored credential.</p></div>'
+        : "") +
+
+      '<div class="card"><div class="kicker">Pilot instrumentation</div>' +
+      '<p class="small muted">Running this as a pilot? Learners can export their full results — baseline, exam, per-skill scores, gates passed, scenario record, and the local event log — as a JSON file to send to the facilitator. Nothing is transmitted automatically; see the <a href="#/about">privacy notes</a>.</p>' +
+      '<div class="btn-row"><button class="btn ghost" id="export-results">⬇ Export my results (JSON)</button></div></div>' +
+      caveatHtml();
+
+    const startRun = mode => {
+      assessRun = { mode, qs: sampleQuestions(mode === "pre" ? cfg.preCount : cfg.examCount), i: 0, answers: [] };
+      lms("experienced", "certify/" + mode, mode === "pre" ? "Pre-test" : "Final exam");
+      drawAssessQuestion(main);
+    };
+    const preBtn = $("#pre-start", main) || $("#pre-retake", main);
+    if (preBtn) preBtn.addEventListener("click", () => startRun("pre"));
+    const examBtn = $("#exam-start", main);
+    if (examBtn) examBtn.addEventListener("click", () => startRun("exam"));
+    const certBtn = $("#cert-show", main);
+    if (certBtn) certBtn.addEventListener("click", () => {
+      P.assess.name = ($("#cert-name", main).value || "").trim();
+      save();
+      drawCertificate(main);
+    });
+    const exp = $("#export-results", main);
+    if (exp) exp.addEventListener("click", exportResults);
+  }
+
+  function drawAssessQuestion(main) {
+    const run = assessRun, cfg = O.assessment.config;
+    if (run.i >= run.qs.length) return drawAssessResults(main);
+    const q = run.qs[run.i];
+    main.innerHTML =
+      '<div class="scorebar"><span>' + (run.mode === "pre" ? "PRE-TEST" : "FINAL EXAM") + " · Q" + (run.i + 1) + "/" + run.qs.length + "</span>" +
+      '<div class="prog"><i style="width:' + (run.i / run.qs.length * 100) + '%"></i></div>' +
+      '<span>' + esc(O.assessment.skills[q.skill].emoji) + "</span></div>" +
+      '<div class="card"><h3>' + esc(q.q) + "</h3>" +
+      '<div class="choices">' + q.choices.map((c, i) => '<button class="choice" data-i="' + i + '">' + esc(c.text) + "</button>").join("") + "</div>" +
+      '<p class="small muted" style="margin-bottom:0">No feedback until the end — answer and move on. <button class="btn ghost" id="assess-quit" style="padding:2px 10px;font-size:.78rem">Abandon</button></p></div>';
+    $$(".choice", main).forEach(btn => btn.addEventListener("click", () => {
+      run.answers[run.i] = q.choices[+btn.getAttribute("data-i")];
+      run.i++;
+      drawAssessQuestion(main);
+    }));
+    $("#assess-quit", main).addEventListener("click", () => { assessRun = null; renderCertify(main); });
+  }
+
+  function drawAssessResults(main) {
+    const run = assessRun, cfg = O.assessment.config;
+    const r = scoreRun(run);
+    assessRun = null;
+
+    if (run.mode === "pre") {
+      P.assess.pre = r;
+      save();
+      lms("completed", "certify/pre", "Pre-test", { score: { scaled: r.pct / 100, raw: r.ok, max: r.n } });
+      main.innerHTML =
+        '<div class="card glow center" style="padding:40px 24px"><div class="p-emoji" style="font-size:3rem">📋</div>' +
+        "<h1>Baseline: " + r.pct + "%</h1>" +
+        '<p class="muted" style="max-width:520px;margin:0 auto">No judgment — that\'s the "before" picture. Now go light the wavelength: the Journey, the trees, the games. The exam will measure the difference.</p></div>' +
+        '<div class="card"><div class="kicker">Your starting point by skill</div>' + skillBars(r.bySkill, 0) + "</div>" +
+        '<div class="btn-row"><a class="btn primary" href="#/stage/1">Start the Journey →</a><button class="btn ghost" id="back-certify">Back to Certify</button></div>';
+      $("#back-certify", main).addEventListener("click", () => renderCertify(main));
+      return;
+    }
+
+    // exam
+    const passed = r.pct >= cfg.passPct;
+    r.passed = passed;
+    r.lift = P.assess.pre ? r.pct - P.assess.pre.pct : null;
+    const prevBest = P.assess.exam;
+    if (!prevBest || r.pct > prevBest.pct || (passed && !prevBest.passed)) P.assess.exam = r;
+    save();
+    lms(passed ? "passed" : "failed", "certify/exam", "Final exam", { score: { scaled: r.pct / 100, raw: r.ok, max: r.n }, success: passed });
+    if (window.FTL_LMS) FTL_LMS.reportExam(r.pct, passed);
+    if (passed && (!prevBest || !prevBest.passed)) addXp(5);
+
+    const wrong = run.qs.map((q, i) => ({ q, a: run.answers[i], i })).filter(x => !x.a || !x.a.correct);
+    main.innerHTML =
+      '<div class="card glow center" style="padding:36px 24px">' +
+      '<div class="p-emoji" style="font-size:3rem">' + (passed ? "🏆" : "📚") + "</div>" +
+      "<h1>" + r.pct + "% — " + (passed ? "PASSED" : "not yet") + "</h1>" +
+      '<p class="muted">' + r.ok + "/" + r.n + " correct · pass bar " + cfg.passPct + "%" +
+      (r.lift != null ? " · <b style='color:var(--light)'>" + (r.lift >= 0 ? "+" : "") + r.lift + " points vs your baseline</b>" : "") + "</p>" +
+      (passed ? '<span class="stamp">CERTIFIED · +5 dB</span>' : "") + "</div>" +
+      '<div class="card"><div class="kicker">Skill breakdown</div>' + skillBars(r.bySkill, cfg.skillFlagPct) +
+      '<p class="small muted">Skills under ' + cfg.skillFlagPct + "% link back to the module that teaches them.</p></div>" +
+      (wrong.length ? '<div class="card"><div class="kicker">Review — what you missed</div>' +
+        wrong.map(x =>
+          '<div class="decision-line"><span class="q">' + esc(x.q.q) + "</span>" +
+          '<div class="small" style="color:var(--bad)">Your answer: ' + esc(x.a ? x.a.text : "(skipped)") + "</div>" +
+          '<div class="small" style="color:var(--ok)">Correct: ' + esc((x.q.choices.find(c => c.correct) || {}).text) + "</div>" +
+          '<div class="small muted">' + esc(x.q.explain) + "</div></div>"
+        ).join("") + "</div>" : "") +
+      '<div class="btn-row">' +
+      '<button class="btn primary" id="back-certify">' + (passed ? "Get your certificate →" : "Back to Certify") + "</button>" +
+      '<a class="btn ghost" href="#/journey">Mission map</a></div>';
+    $("#back-certify", main).addEventListener("click", () => renderCertify(main));
+  }
+
+  function drawCertificate(main) {
+    const cfg = O.assessment.config, e = P.assess.exam;
+    if (!e || !e.passed) { location.hash = "#/certify"; return; }
+    const name = P.assess.name || "Anonymous Photon Wrangler";
+    main.innerHTML =
+      '<div class="cert-print" id="certificate">' +
+      '<div class="cert-frame">' +
+      '<div class="cert-band"></div>' +
+      '<div class="cert-lambda">λ</div>' +
+      '<div class="kicker">Certificate of Completion</div>' +
+      "<h1>" + esc(name) + "</h1>" +
+      '<p class="muted">has completed</p>' +
+      "<h2>" + esc(cfg.courseName) + "</h2>" +
+      '<p class="muted">Follow the Light · interactive optical network engineering lab · v' + esc(cfg.version) + "</p>" +
+      '<div class="cert-score">Final exam: <b>' + e.pct + "%</b>" +
+      (e.lift != null ? " · Score lift vs baseline: <b>" + (e.lift >= 0 ? "+" : "") + e.lift + " pts</b>" : "") +
+      " · " + esc(e.date) + "</div>" +
+      '<div style="max-width:560px;margin:14px auto 0">' + skillBars(e.bySkill, 0) + "</div>" +
+      '<p class="small muted" style="margin-top:18px">Client-side self-assessment record (unproctored). Course content is typical/illustrative — see the curriculum spec.<br/>github.com/vijay-sachdeva/optical-network-lab</p>' +
+      '<div class="cert-band"></div>' +
+      "</div></div>" +
+      '<div class="btn-row no-print" style="justify-content:center"><button class="btn primary" id="cert-print-btn">🖨 Print / save as PDF</button>' +
+      '<a class="btn ghost" href="#/certify">← Back</a></div>';
+    $("#cert-print-btn", main).addEventListener("click", () => window.print());
+  }
+
+  function exportResults() {
+    const data = {
+      course: O.assessment.config.courseName,
+      version: O.assessment.config.version,
+      exportedAt: new Date().toISOString(),
+      name: P.assess.name || null,
+      baseline: P.assess.pre,
+      exam: P.assess.exam,
+      marginBankDb: P.xp,
+      gatesPassed: Object.keys(P.stages).map(Number).sort((a, b) => a - b),
+      scenarios: P.scen,
+      bestCall: P.bestCall,
+      bestQuiz: P.bestQuiz,
+      eventLog: window.FTL_LMS ? FTL_LMS.eventLog() : []
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "ftl-results-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.click();
+    URL.revokeObjectURL(a.href);
   }
 
   /* ════════════════════ ECOSYSTEM ════════════════════════════ */
@@ -702,8 +948,24 @@
       "<li><b>Make the Call & War Room</b> — games that train the core skill: reading telemetry and acting on it.</li>" +
       "<li><b>Study Hall</b> — the metrics reference, flashcards, and quiz.</li></ul>" +
       "<h3>The one big caveat</h3><p class='muted'>Every numeric range here (OSNR requirements, FEC limits, span losses, launch powers) is <b>typical and illustrative</b>, synthesized from public standards (OIF 400ZR, OpenZR+, OpenROADM) and vendor educational material. Real systems differ. Validate against actual equipment specs before using any of this for production decisions.</p>" +
-      "<h3>Data model</h3><p class='small muted'>The content is plain structured data — <code>Stage</code>, <code>Component</code>, <code>Metric</code>, <code>DecisionTree</code>, <code>Scenario</code> objects in <code>js/data/</code> — so it can be extended, corrected, or reused. PRs welcome.</p>" +
+      "<h3>Data model</h3><p class='small muted'>The content is plain structured data — <code>Stage</code>, <code>Component</code>, <code>Metric</code>, <code>DecisionTree</code>, <code>Scenario</code>, <code>Assessment</code> objects in <code>js/data/</code> — so it can be extended, corrected, or reused. PRs welcome.</p>" +
+
+      "<h3>Review status</h3><p class='small muted'>⚠️ This content has <b>not yet been reviewed by independent optical SMEs</b>. It teaches reasoning patterns and vocabulary, not production thresholds. If you're an optical engineer and spot an error, <a href='https://github.com/vijay-sachdeva/optical-network-lab/issues' target='_blank' rel='noopener'>open an issue</a> — reviewer credits will be listed here.</p>" +
+
+      "<h3>Sources</h3><ul class='field-list small'>" +
+      "<li>OIF 400ZR Implementation Agreement (oiforum.com) — coherent DCI interface, C-FEC</li>" +
+      "<li>OpenZR+ MSA (openzrplus.org) — multi-rate coherent modes, oFEC</li>" +
+      "<li>OpenROADM MSA (openroadm.org) — open line-system model</li>" +
+      "<li>ITU-T G.694.1 — DWDM flexible grid; ITU-T G.652/G.654 — fiber types</li>" +
+      "<li>ADL xAPI specification (adlnet.gov) — learner-telemetry event format</li>" +
+      "<li>Vendor educational material (Ciena, Cisco, Nokia, EXFO, VIAVI application notes) for typical ranges</li></ul>" +
+
+      "<h3>Privacy</h3><p class='small muted'>No accounts, no cookies, no analytics, no PII collection. All progress, scores, and the certificate name live in <b>your browser's localStorage only</b> and never leave your machine. The optional xAPI/LMS integration transmits data only if you (or your LMS) explicitly configure an endpoint — see <a href='https://github.com/vijay-sachdeva/optical-network-lab/blob/main/docs/lms-integration.md' target='_blank' rel='noopener'>LMS integration docs</a>. \"Export my results\" produces a local file download; you choose who receives it.</p>" +
+
+      "<h3>For trainers & LMS admins</h3><p class='small muted'>See the <a href='https://github.com/vijay-sachdeva/optical-network-lab/blob/main/docs/curriculum.md' target='_blank' rel='noopener'>curriculum spec</a> (objectives, seat time, pass criteria) and <a href='https://github.com/vijay-sachdeva/optical-network-lab/blob/main/docs/lms-integration.md' target='_blank' rel='noopener'>LMS integration guide</a> (SCORM 1.2 package, xAPI statements). The <a href='#/certify'>Certify tab</a> has the pre/post assessment and pilot results export.</p>" +
+
       '<div class="btn-row"><a class="btn" href="https://github.com/vijay-sachdeva/optical-network-lab" target="_blank" rel="noopener">⭐ Source on GitHub</a>' +
+      '<a class="btn ghost" href="https://github.com/vijay-sachdeva/optical-network-lab/blob/main/CHANGELOG.md" target="_blank" rel="noopener">v0.2.0 · changelog</a>' +
       '<button class="btn ghost" id="reset-progress">Reset my progress</button></div></div>' + caveatHtml();
     $("#reset-progress", main).addEventListener("click", () => {
       if (confirm("Reset all progress (stages, scores, margin bank)?")) {

@@ -4,7 +4,7 @@ const path = require("path");
 const vm = require("vm");
 
 const root = path.join(__dirname, "..");
-const files = ["stages.js", "components.js", "trees.js", "metrics.js", "scenarios.js", "ecosystem.js"];
+const files = ["stages.js", "components.js", "trees.js", "metrics.js", "scenarios.js", "ecosystem.js", "assessment.js"];
 const sandbox = { window: {} };
 vm.createContext(sandbox);
 
@@ -213,6 +213,33 @@ function oneCorrect(f, choices, label, key = "correct") {
     seen.add(p.id);
     (p.stages || []).forEach(n => { if (typeof n !== "number" || n < 1 || n > 14) err(f, `${L}: bad stage ref ${n}`); });
   });
+}
+
+// ---- assessment.js ----
+{
+  const f = "assessment.js";
+  const A = O.assessment;
+  if (!A) err(f, "OPTICAL.assessment missing");
+  else {
+    reqKeys(f, A, ["config","skills","pool"], "assessment");
+    if (A.config) reqKeys(f, A.config, ["preCount","examCount","passPct","skillFlagPct","courseName","version"], "assessment.config");
+    const skillIds = Object.keys(A.skills || {});
+    if (skillIds.length !== 5) err(f, `assessment.skills should have 5 entries, got ${skillIds.length}`);
+    skillIds.forEach(k => reqKeys(f, A.skills[k], ["name","emoji","review"], `skills.${k}`));
+    const perSkill = {};
+    (A.pool || []).forEach((q, i) => {
+      const L = `pool[${i}]`;
+      reqKeys(f, q, ["skill","q","choices","answer","explain"], L);
+      if (!skillIds.includes(q.skill)) err(f, `${L}: unknown skill "${q.skill}"`);
+      if (!Array.isArray(q.choices) || q.choices.length !== 4) err(f, `${L}: needs exactly 4 choices`);
+      if (typeof q.answer !== "number" || q.answer < 0 || q.answer > 3) err(f, `${L}: bad answer index`);
+      perSkill[q.skill] = (perSkill[q.skill] || 0) + 1;
+    });
+    const need = A.config ? Math.max(A.config.preCount, A.config.examCount) : 5;
+    skillIds.forEach(k => {
+      if ((perSkill[k] || 0) < need) err(f, `skill "${k}" has ${perSkill[k] || 0} questions; needs >= ${need} to sample the exam`);
+    });
+  }
 }
 
 if (errors.length) {

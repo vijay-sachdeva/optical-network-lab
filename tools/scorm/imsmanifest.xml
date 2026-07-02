@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest identifier="com.github.vijay-sachdeva.optical-network-lab" version="0.2.0"
+  xmlns="http://www.imsproject.org/xsd/imscp_rootv1p1p2"
+  xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.imsproject.org/xsd/imscp_rootv1p1p2 imscp_rootv1p1p2.xsd
+                      http://www.adlnet.org/xsd/adlcp_rootv1p2 adlcp_rootv1p2.xsd">
+  <metadata>
+    <schema>ADL SCORM</schema>
+    <schemaversion>1.2</schemaversion>
+  </metadata>
+  <organizations default="ORG-FTL">
+    <organization identifier="ORG-FTL">
+      <title>Optical Network Engineering Foundations (Follow the Light)</title>
+      <item identifier="ITEM-FTL" identifierref="RES-FTL" isvisible="true">
+        <title>Optical Network Engineering Foundations</title>
+        <adlcp:masteryscore>80</adlcp:masteryscore>
+      </item>
+    </organization>
+  </organizations>
+  <resources>
+    <resource identifier="RES-FTL" type="webcontent" adlcp:scormtype="sco" href="index.html">
+      <file href="index.html"/>
+      <file href="css/styles.css"/>
+      <file href="js/app.js"/>
+      <file href="js/lms.js"/>
+      <file href="js/data/stages.js"/>
+      <file href="js/data/components.js"/>
+      <file href="js/data/trees.js"/>
+      <file href="js/data/metrics.js"/>
+      <file href="js/data/scenarios.js"/>
+      <file href="js/data/ecosystem.js"/>
+      <file href="js/data/assessment.js"/>
+    </resource>
+  </resources>
+</manifest>
